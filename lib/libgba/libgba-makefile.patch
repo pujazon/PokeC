@@ -1,0 +1,104 @@
+diff --git a/Makefile b/Makefile
+index 047108c..a723ddc 100644
+--- a/Makefile
++++ b/Makefile
+@@ -1,13 +1,13 @@
+ #---------------------------------------------------------------------------------
+ .SUFFIXES:
+ #---------------------------------------------------------------------------------
+-ifeq ($(strip $(DEVKITARM)),)
+-$(error "Please set DEVKITARM in your environment. export DEVKITARM=<path to>devkitARM)
+-endif
+-ifeq ($(strip $(DEVKITPRO)),)
+-$(error "Please set DEVKITPRO in your environment. export DEVKITPRO=<path to>devkitPro)
+-endif
+-include $(DEVKITARM)/gba_rules
++PREFIX	?=	arm-none-eabi-
++CC		:=	$(PREFIX)gcc
++AS		:=	$(PREFIX)as
++AR		:=	$(PREFIX)ar
++OBJCOPY	:=	$(PREFIX)objcopy
++LD		:=	$(PREFIX)ld
++MAKE	?=	make
+ 
+ BUILD		:=	build
+ SOURCES		:=	src src/BoyScout src/disc_io
+@@ -21,12 +21,12 @@ export LIBGBA_PATCH	:= 4
+ 
+ VERSION	:=	$(LIBGBA_MAJOR).$(LIBGBA_MINOR).$(LIBGBA_PATCH)
+ 
+-ARCH	:=	-march=armv4t -mtune=arm7tdmi -mthumb
++ARCH	:=	-march=armv4t -mtune=arm7tdmi -mthumb -mthumb-interwork
+ 
+ #---------------------------------------------------------------------------------
+ # options for code generation
+ #---------------------------------------------------------------------------------
+-CFLAGS	:=	-g -O3 -Wall -Wno-switch -Wno-multichar $(ARCH) $(INCLUDE)
++CFLAGS	:=	-g -O3 -Wall -Wno-switch -Wno-multichar -MMD -MP $(ARCH) $(INCLUDE)
+ ASFLAGS	:=	-g -Wa,--warn $(ARCH)
+ 
+ #---------------------------------------------------------------------------------
+@@ -51,11 +51,13 @@ export HFILES	:=	$(addsuffix .h,$(subst .,_,$(BINFILES)))
+ export INCLUDE	:=	$(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir))
+ export DEPSDIR	:=	$(CURDIR)/build
+ 
+-.PHONY: $(BUILD) clean docs
++.PHONY: all $(BUILD) clean docs
++
++all: $(BUILD)
+ 
+ $(BUILD):
+-	@[ -d lib ] || mkdir -p lib
+-	@[ -d $@ ] || mkdir -p $@
++	@mkdir -p lib
++	@mkdir -p $@
+ 	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
+ 
+ docs:
+@@ -63,7 +65,7 @@ docs:
+ 
+ clean:
+ 	@echo clean ...
+-	@rm -fr $(BUILD) *.tar.bz2
++	@rm -fr $(BUILD) lib *.tar.bz2
+ 
+ install: $(BUILD)
+ 	mkdir -p $(DESTDIR)$(DEVKITPRO)/libgba
+@@ -75,16 +77,33 @@ else
+ DEPENDS	:=	$(OFILES:.o=.d)
+ 
+ #---------------------------------------------------------------------------------
++all: $(TARGET)
++
+ $(TARGET): $(OFILES)
++	@$(AR) rcs $@ $^
+ 
+ $(OFILES_SRC)	: $(HFILES)
+ 
++%.o : %.c
++	@echo $(notdir $<)
++	@$(CC) $(CFLAGS) -c $< -o $@
++
++%.o : %.s
++	@echo $(notdir $<)
++	@$(AS) $(ASFLAGS) $< -o $@
++
+ #---------------------------------------------------------------------------------
+ %_fnt.h %.fnt.o	:	%.fnt
+-	$(SILENTMSG) $(notdir $<)
+-	$(SILENTCMD) $(bin2o)
++	@echo $(notdir $<)
++	@$(OBJCOPY) -I binary -O elf32-littlearm -B arm \
++		--rename-section .data=.rodata,alloc,load,readonly,data,contents \
++		$< $*.fnt.o
++	@echo #ifndef __$(subst .,_,$*)_fnt_h__ > $*_fnt.h
++	@echo #define __$(subst .,_,$*)_fnt_h__ >> $*_fnt.h
++	@echo extern const unsigned char $(subst .,_,$*)_fnt[]; >> $*_fnt.h
++	@echo #endif >> $*_fnt.h
+ 
+ -include $(DEPENDS)
+ 
+ endif
+-#---------------------------------------------------------------------------------
++#---------------------------------------------------------------------------------
+\ No newline at end of file
