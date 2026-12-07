@@ -24,6 +24,10 @@ All tooling is provisioned from the project root via `setup.bat` and component-s
 
 > Note: Because the environment is portable, everything stays contained under `PokeC`; cleaning or regenerating a folder under `tools\` can be reproduced by re-running the corresponding `setup` step.
 
-## Technical Documentation
+## Building and Running (`src` and `build.bat`)
 
-- **GBA / NDS Technical Specifications (GBATEK):** https://problemkaputt.de/gbatek.htm#dstechnicaldata
+- **Project sources (`src`):** holds the C source file (`main.c`), `Makefile`, intermediate build output (`build`), and generated artifacts (`src.elf` and `src.gba`).
+- **Build entry point (`build.bat`):** invoked from the project root passing the target name as the first parameter (starting with `build dummy`), setting up the required paths and running `make` on `src` to produce `src\src.gba`.
+- **Running the ROM:** launch the built ROM from the project root with mGBA, for example:
+  ```cmd
+  .\tools\mgba\mgba-sdl.exe src\src.gba
