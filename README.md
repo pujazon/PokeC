@@ -10,6 +10,7 @@ The project is designed around a **100% portable, self-contained environment ins
 - **Build Tools and Portable MSYS2 (`build-tools`):** xPack Windows Build Tools (`tools\build-tools\bin\make.exe`, `sh.exe`), local companion utilities (such as `sed.exe`), and a portable MSYS2 installation (`tools\build-tools\msys64`) with `pacman` configured with the `dkp-libs` and `dkp-windows` repositories.
 - **devkitPro Components and Libraries (`devkitpro`):** precompiled devkitPro packages installed via Pacman from the `gba-dev` group (including `devkitarm-rules`, `devkitarm-crtls`, `devkitarm-newlib`, `devkitARM`, `libgba`, `libtonc`, `libfat-gba`, `maxmod-gba`, `grit`, `mmutil`, and `gba-tools`), currently located under `tools\build-tools\msys64\opt\devkitpro\`.
 - **Console Libraries:** precompiled libraries such as `libgba` (`tools\build-tools\msys64\opt\devkitpro\libgba\lib\libgba.a`), `devkitarm-newlib` (`libc.a`, `libm.a`, etc.), `libtonc`, `libfat-gba`, and `maxmod-gba` ready for linking against the target toolchain.
+- **GBA Emulator (`mgba`):** portable mGBA release extracted into `tools\mgba` (providing `mGBA.exe` and `mgba-sdl.exe`, Lua scripting support, and debugging options such as `-g` for GDB).
 
 ## Workflow and Environment Setup (`setup`)
 
@@ -18,7 +19,8 @@ All tooling is provisioned from the project root via `setup.bat` and component-s
 1. **Provision base build utilities (`setup common` / `build-tools`):** downloads and extracts compilation tools (`make`, `sh`, `sed`, etc.) into `tools\build-tools` and sets up portable MSYS2 (`tools\build-tools\msys64`) with `pacman` and the devkitPro repositories without modifying the global system `PATH`.
 2. **Provision the ARM toolchain (`arm-none-eabi`):** sets up GNU Arm Embedded GCC inside `tools\arm-none-eabi`.
 3. **Provision devkitPro components and target packages (`setup devkitpro` / `setup gba`):** configures the devkitPro keyring and package databases in MSYS2 and installs precompiled target packages via `pacman` (such as `gba-dev` for GBA) into `tools\build-tools\msys64\opt\devkitpro\`.
-4. **Build programs (`projects`):** compiled and linked using the local toolchain and precompiled libraries/rules for the target console (GBA/NDS).
+4. **Provision GBA emulator (`setup mgba` / `setup gba-emu` / `setup gba`):** downloads and extracts portable mGBA into `tools\mgba` (automatically invoked during `setup gba` after installing `gba-dev`).
+5. **Build and test programs (`projects`):** compiled and linked using the local toolchain and precompiled libraries/rules for the target console (GBA/NDS), and launched with `tools\mgba\mGBA.exe` or `tools\mgba\mgba-sdl.exe`.
 
 > Note: Because the environment is portable, everything stays contained under `PokeC`; cleaning or regenerating a folder under `tools\` can be reproduced by re-running the corresponding `setup` step.
 
