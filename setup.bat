@@ -10,7 +10,6 @@ if /i "%~1"=="common" goto :run_common
 if /i "%~1"=="arm-none-eabi" goto :run_arm_eabi
 if /i "%~1"=="build-tools" goto :run_build_tools
 if /i "%~1"=="devkitpro" goto :run_devkitpro
-if /i "%~1"=="libgba" goto :run_libgba
 if /i "%~1"=="gba" goto :run_gba
 if /i "%~1"=="nds" goto :run_nds
 if /i "%~1"=="clean" goto :run_clean
@@ -25,10 +24,9 @@ echo.
 echo Commands and values:
 echo   (none) / common   Installs shared build dependencies (arm-none-eabi and build-tools) if missing.
 echo   arm-none-eabi     Installs only xPack GNU Arm Embedded GCC into tools\arm-none-eabi.
-echo   build-tools       Installs only xPack Windows Build Tools (make, rm, etc.) into tools\build-tools.
-echo   devkitpro         Downloads devkitarm-rules, devkitarm-crtls and sys/iosupport.h into tools\devkitpro.
-echo   libgba            Ensures common tools and devkitpro exist, then sets up libgba into lib\libgba.
-echo   gba               Ensures common tools exist and runs the GBA setup routine (includes devkitpro and libgba).
+echo   build-tools       Installs build tools and portable MSYS2 into tools\build-tools.
+echo   devkitpro         Configures /opt/devkitpro mount and runs devkitpro_setup.ps1.
+echo   gba               Ensures common tools exist and installs gba-dev via MSYS2 pacman into tools\devkitpro.
 echo   nds               Ensures common tools exist and runs the NDS setup routine (pending).
 echo   clean             Removes extracted/built tool and library files while preserving setup scripts and patches.
 echo   -help             Displays this help message (also supports --help, help, and /?).
@@ -47,13 +45,7 @@ call :setup_build_tools
 goto :end
 
 :run_devkitpro
-call :setup_devkitpro
-goto :end
-
-:run_libgba
-call :common
-if errorlevel 1 goto :end
-call :setup_libgba
+call :setup_devkitpro ""
 goto :end
 
 :run_gba
@@ -96,7 +88,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\arm-none-eabi\ar
 exit /b %errorlevel%
 
 :setup_build_tools
-if exist "%~dp0tools\build-tools\bin\make.exe" (
+if exist "%~dp0tools\build-tools\bin\make.exe" if exist "%~dp0tools\build-tools\msys64\usr\bin\pacman.exe" (
     echo [BUILD-TOOLS] Already present. Skipping setup.
     exit /b 0
 )
@@ -106,31 +98,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\build-tools\buil
 exit /b %errorlevel%
 
 :setup_devkitpro
-if exist "%~dp0tools\devkitpro\newlib-src\newlib\configure" (
-    echo [DEVKITPRO] Already present. Skipping setup.
-    exit /b 0
-)
-
+set "DKP_TARGET=%~1"
 echo [DEVKITPRO] Setting up devkitPro files...
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\devkitpro\devkitpro_setup.ps1"
-exit /b %errorlevel%
-
-:setup_libgba
-call :setup_devkitpro
-if errorlevel 1 exit /b %errorlevel%
-
-if exist "%~dp0lib\libgba\lib\libgba.a" (
-    echo [LIBGBA] Already present. Skipping setup.
-    exit /b 0
+if not "%DKP_TARGET%"=="" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\devkitpro\devkitpro_setup.ps1" -Target "%DKP_TARGET%"
+) else (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\devkitpro\devkitpro_setup.ps1"
 )
-
-echo [LIBGBA] Setting up libgba...
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0lib\libgba\libgba_setup.ps1"
 exit /b %errorlevel%
 
 :gba
-echo [GBA] Setting up GBA tools...
-call :setup_libgba
+echo [GBA] Setting up GBA tools via MSYS2 pacman...
+call :setup_devkitpro "gba"
 if errorlevel 1 exit /b %errorlevel%
 exit /b 0
 
