@@ -31,7 +31,7 @@ include $(DEVKITARM)/gba_rules
 TARGET		:= $(notdir $(CURDIR))
 BUILD		:= build
 SOURCES		:= .
-INCLUDES	:= include
+INCLUDES	:= . include
 DATA		:=
 MUSIC		:=
 
